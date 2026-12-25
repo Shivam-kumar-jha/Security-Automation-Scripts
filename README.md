@@ -8,7 +8,7 @@ Three command-line tools for security operations. Python standard library only, 
 | --- | --- | --- |
 | [siem_analyzer.py](siem-log-analyzer) | Windows Security logs | Alerts, each with its MITRE ATT&CK technique |
 | [ir_triage.py](incident-response) | Those alerts | What to check, keep and run for each one |
-| [nessus_parser.py](nessus-parser) | A Nessus scan | A patch list, most urgent first |
+| [nessus_parser.py](nessus-parser) | A Nessus scan | A patch list: one row for each fix, flaws that are used in attacks first |
 
 ## Tested on real attack logs
 
@@ -42,7 +42,7 @@ python3 nessus-parser/nessus_parser.py nessus-parser/sample_report.nessus
 make test
 ```
 
-The tests download 6 MB of recorded logs the first time. GitHub Actions runs them on every push.
+The tests download 6 MB of recorded logs, two Nessus exports and CISA's list of exploited flaws the first time. GitHub Actions runs them on every push.
 
 ## Three problems worth knowing about
 

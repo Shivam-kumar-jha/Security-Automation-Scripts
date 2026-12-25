@@ -33,6 +33,12 @@ class Nessus(unittest.TestCase):
     def test_every_cve_is_kept(self):
         self.assertEqual(len(run()[1][1]["CVE"].split(";")), 4)
 
+    def test_a_list_that_is_not_cisas_is_refused(self):
+        # Otherwise every flaw would look unused, and that is a dangerous thing to get wrong.
+        for path in (SAMPLE, "no-such-file.json"):
+            with self.assertRaises(SystemExit):
+                run("--kev", path)
+
     def test_exit_code(self):
         self.assertEqual(run("--fail-on", "Critical")[0], 1)
         self.assertEqual(run()[0], 0)
