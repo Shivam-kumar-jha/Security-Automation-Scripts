@@ -1,0 +1,6 @@
+{
+  "alert_type": "lateral_movement",
+  "source_ip": "10.0.0.5",
+  "target_user": "administrator",
+  "host": "FS02"
+}

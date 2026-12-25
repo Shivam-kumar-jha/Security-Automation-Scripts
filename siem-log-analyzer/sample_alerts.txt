@@ -1,4 +1,15 @@
 === Security Alerts ===
-[ALERT] Possible brute-force activity detected
-[ALERT] Privileged account logon observed
-[ALERT] Kerberos service ticket activity observed
+[HIGH  ] Brute-force logon attempts  (T1110)
+         6 failed logons for administrator from 10.0.0.5
+[HIGH  ] Kerberoasting (RC4 service ticket)  (T1558.003)
+         1 RC4 TGS request(s) for service svc_sql
+[HIGH  ] Kerberoasting (RC4 service ticket)  (T1558.003)
+         1 RC4 TGS request(s) for service svc_web
+[HIGH  ] New user account created  (T1136.001)
+         New user account created: helpdesk_temp (src 10.0.0.20)
+[HIGH  ] Member added to a privileged (local) group  (T1098)
+         Member added to a privileged (local) group: helpdesk_temp (src 10.0.0.20)
+[MEDIUM] Remote logon (RDP)  (T1021)
+         RDP logon from 10.0.0.5 as administrator
+[MEDIUM] Special privileges assigned at logon  (T1078)
+         Special privileges assigned at logon: svc_backup (src 10.0.0.20)

@@ -1,4 +1,5 @@
-Host,Plugin,Severity
-192.168.1.10,OpenSSH Detection,2
-192.168.1.10,Apache HTTP Server Detection,3
-192.168.1.20,SMB Signing Disabled,4
+Host,Port,Protocol,Service,Severity,CVSS3,CVSS3_Vector,PluginID,CVE,Name
+192.168.1.20,445,tcp,cifs,Critical,9.8,CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H,97833,CVE-2017-0144,MS17-010: EternalBlue SMBv1 RCE
+192.168.1.30,3389,tcp,msrdp,Critical,9.8,CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H,58435,CVE-2019-0708,MS12-020: RDP RCE (BlueKeep-class)
+192.168.1.10,443,tcp,www,High,7.5,CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H,157288,CVE-2022-22719;CVE-2022-22720,Apache 2.4.x < 2.4.53 Multiple Vulnerabilities
+192.168.1.20,445,tcp,cifs,Medium,5.3,CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:L/A:N,57608,,SMB Signing not required

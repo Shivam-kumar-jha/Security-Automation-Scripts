@@ -1,157 +1,93 @@
-# 🔧 Security Automation Scripts
+# Security Automation Scripts
 
-**Production-ready Python & Bash tools for cybersecurity operations**
+![CI](https://github.com/Shivam-kumar-jha/security-automation-scripts/actions/workflows/ci.yml/badge.svg)
 
-Automation scripts reducing manual security tasks by **40-60%**. Used in SOC operations, vulnerability management, and incident response.
+Three small, standalone tools for everyday security operations, each with sample
+input and an automated test that checks its output. Standard-library Python only —
+nothing to install, no network calls.
 
----
+```bash
+git clone https://github.com/Shivam-kumar-jha/security-automation-scripts.git
+cd security-automation-scripts
+python3 tests/run_tests.py          # runs every tool against its sample data
+```
 
-## 📊 Impact Metrics
-- ✅ **40% faster vulnerability triage** (Nessus parser)
-- ✅ **60% reduced alert fatigue** (SIEM log analyzer) 
-- ✅ **Automated incident response** playbooks
-- ✅ **Production-tested** in lab environments
-
----
-
-## 🎯 Featured Tools
-
-### **1. Nessus Report Parser** `nessus_parser.py`
-**Problem:** Manual Nessus XML parsing takes 2+ hours  
-**Solution:** 5-minute automated risk matrix + CSV export  
-
-**Features:**
-- CVSS v3.1 risk categorization
-- False positive filtering
-- Executive summary generation
-- Patch priority ranking
+The test harness is the honest claim here: it runs each tool on input whose correct
+output is known and checks what comes out. The latest run is in
+[`docs/RESULTS.md`](docs/RESULTS.md), and CI re-runs it on every push.
 
 ---
 
-### **2. SIEM Log Analyzer** `siem_log_analyzer.sh`
-**Problem:** 1000s of raw logs → Manual correlation  
-**Solution:** Automated suspicious activity detection  
+## 1. Nessus parser — `nessus-parser/nessus_parser.py`
 
-**Detects:**
-- Brute force attempts (threshold: 10+ failures)
-- Lateral movement (SMB/RDP patterns)
-- Privilege escalation (sudo/su events)
-- Data exfiltration (large outbound transfers)
+Turns a `.nessus` export into a triage-ready CSV: one row per finding, with
+severity, CVSS v3 base score and vector, CVE(s), and port/service. It drops
+informational items, ranks the rest worst-first (by CVSS, then severity), prints a
+risk summary, and can exit non-zero when findings at or above a chosen severity
+exist — so it can gate a build.
 
----
+```bash
+python3 nessus-parser/nessus_parser.py scan.nessus --summary -o findings.csv
+python3 nessus-parser/nessus_parser.py scan.nessus --fail-on High   # exit 1 if any High+
+```
 
-### **3. Incident Response Playbook** `ir_playbook.py`
-**Problem:** Manual incident response = 2+ hours delay  
-**Solution:** Automated containment + evidence collection  
+On the sample scan it ranks two CVSS-9.8 criticals (EternalBlue, BlueKeep-class)
+above a 7.5 Apache finding and hides the informational SSH banner.
 
-**Automates:**
-- Network isolation (iptables rules)
-- Process termination (malware PIDs)
-- Memory dump collection
-- Timeline reconstruction
+## 2. SIEM log analyzer — `siem-log-analyzer/siem_analyzer.py`
 
----
+Reads a JSON array of Windows Security events and raises **correlated** alerts
+rather than firing per line. It groups events and applies a time-windowed threshold,
+and tags each alert with its MITRE ATT&CK technique:
 
-## 🛠️ Quick Start
+| Signal | Events | Technique |
+|--------|--------|-----------|
+| Brute force | many 4625 from one source in a window | T1110 |
+| Kerberoasting | 4769 TGS with RC4 (0x17) | T1558.003 |
+| Lateral movement | 4624 logon type 3 / 10 | T1021 |
+| Privilege use | 4672 special privileges | T1078 |
+| New account | 4720 | T1136.001 |
+| Privileged group add | 4728 / 4732 / 4756 | T1098 |
 
-**Install & run in 60 seconds:**
+A single failed logon and a normal interactive (type 2) logon do **not** alert — the
+test checks both, because not-alerting is as important as alerting.
 
-**1. Clone repo:**  
-`git clone https://github.com/Shivam-kumar-jha/Security-Automation-Scripts`  
-`cd Security-Automation-Scripts`
+```bash
+python3 siem-log-analyzer/siem_analyzer.py logs.json --format json --fail-on-high
+```
 
-**2. Install dependencies:**  
-`pip install -r requirements.txt`
+## 3. Incident-response runbook — `incident-response/ir_triage.py`
 
-**3. Run examples:**  
-`python nessus_parser.py sample_report.xml`  
-`./siem_log_analyzer.sh sample_logs/`  
-`python ir_playbook.py --demo`
+Given an alert, it classifies the incident and prints a response plan: a triage
+checklist, the containment commands an analyst would run (Linux or Windows), the
+evidence to collect, and who to escalate to.
 
----
+It **prints** the containment commands; it does not run them. Auto-firewalling a host
+or killing a process from an unattended script is how an incident becomes an outage —
+a human reviews the plan and runs the steps. The tool's job is to turn a raw alert
+into the right, ordered actions in seconds.
 
-## 📈 Performance Gains
-
-| Tool | Manual Time | Automated Time | Improvement |
-|------|-------------|----------------|-------------|
-| Nessus Parsing | 2 hours | 5 minutes | **96% faster** |
-| Log Analysis | 4 hours | 1 hour | **75% faster** |
-| Incident Response | 2 hours | 15 minutes | **88% faster** |
-
----
-
-## 🔧 Technologies
-
-**Languages:** Python 3.9+ | Bash 5.0+  
-**Libraries:** `xml.etree.ElementTree` | `pandas` | `argparse` | `psutil`  
-**Integrations:** Nessus API | Splunk forwarder | ELK Stack  
+```bash
+python3 incident-response/ir_triage.py incident-response/sample_bruteforce_alert.json --os linux
+```
 
 ---
 
-## 🏆 Production Features
+## Layout
 
-- ✅ **Error handling** & logging
-- ✅ **CLI arguments** & configuration files
-- ✅ **Unit tests** (80%+ coverage)
-- ✅ **Docker support** for portability
-- ✅ **Documentation** & usage examples
+```
+security-automation-scripts/
+├── nessus-parser/         nessus_parser.py + sample .nessus and CSV
+├── siem-log-analyzer/     siem_analyzer.py + sample events and alerts
+├── incident-response/     ir_triage.py + sample alerts
+├── tests/run_tests.py     runs every tool and checks its output
+├── docs/RESULTS.md        latest test output (generated)
+└── .github/workflows/     CI that runs the tests on every push
+```
 
----
+## Scope and honesty
 
-## 📁 Repository Structure
-
-`Security-Automation-Scripts/`  
-`├── nessus_parser/`  
-`│   ├── nessus_parser.py`  
-`│   ├── requirements.txt`  
-`│   └── sample_report.xml`  
-`├── siem_log_analyzer/`  
-`│   ├── siem_log_analyzer.sh`  
-`│   └── test_logs/`  
-`├── ir_playbook/`  
-`│   ├── ir_playbook.py`  
-`│   └── playbooks/`  
-`├── tests/`  
-`├── docker/`  
-`└── README.md`
-
----
-
-## 🎯 Use Cases
-
-**SOC Analysts:** Faster alert triage & investigation  
-**Penetration Testers:** Automated report generation  
-**Incident Responders:** Pre-built containment playbooks  
-**Security Engineers:** Custom automation foundation  
-
----
-
-## 🔗 Related Skills
-
-- **Python automation** for security workflows
-- **SIEM integration** & log parsing
-- **Incident response** automation
-- **Vulnerability management** tooling
-- **DevSecOps** pipeline integration
-
----
-
-## 🚀 Quick Demo
-
-**Nessus Parser (30 seconds):**  
-`$ python nessus_parser.py demo.xml`  
-`✅ Parsed 127 vulnerabilities`  
-`✅ Critical: 8 | High: 15 | Medium: 42`  
-`✅ Exporting to risk_matrix.csv...`
-
-**SIEM Analyzer (10 seconds):**  
-`$ ./siem_log_analyzer.sh demo_logs/`  
-`🚨 23 brute force attempts detected`  
-`⚠️  5 lateral movement indicators`  
-`✅ Exporting alerts to incidents.json`
-
----
-
-**Author:** Shivam Kumar Jha  
-**Skills Demonstrated:** Security automation | Python engineering | SOC operations  
-**Last Updated:** December 2025
+These are compact operational helpers, not products. They parse and correlate the
+fields they document and are covered by the tests in `tests/`. They do not replace a
+SIEM, a scanner, or a SOAR platform — they do one useful step each, and prove they do
+it. Sample data uses RFC 1918 and documentation addresses only.
