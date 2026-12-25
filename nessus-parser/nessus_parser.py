@@ -73,13 +73,20 @@ def parse(path: str) -> list[Finding]:
     return sorted(findings, key=Finding.urgency, reverse=True)
 
 
+def cell(value: object) -> str:
+    """A spreadsheet runs text that starts with one of these as a formula, and a scanned machine
+    can choose some of the text in a report. A quote in front makes it plain text again."""
+    written = "" if value is None else str(value)
+    return "'" + written if written.startswith(("=", "+", "-", "@", "\t", "\r")) else written
+
+
 def write_csv(findings: list[Finding], out) -> None:
     w = csv.writer(out)
     w.writerow(["Severity", "Exploit", "CVSS3", "CVSS2", "Host", "Port", "Service", "PluginID", "Name", "CVE", "Fix"])
     for f in findings:
-        w.writerow([SEVERITY[f.severity], "yes" if f.exploit else "",
-                    "" if f.cvss3 is None else f.cvss3, "" if f.cvss2 is None else f.cvss2,
-                    f.host, f"{f.port}/{f.protocol}", f.service, f.plugin_id, f.name, ";".join(f.cves), f.solution])
+        row = [SEVERITY[f.severity], "yes" if f.exploit else "", f.cvss3, f.cvss2, f.host, f"{f.port}/{f.protocol}",
+               f.service, f.plugin_id, f.name, ";".join(f.cves), f.solution]
+        w.writerow([cell(value) for value in row])
 
 
 def main(argv: list[str] | None = None) -> int:
